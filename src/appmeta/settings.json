@@ -1,0 +1,35 @@
+{
+  "format_version": 1,
+  "version": 1,
+  "fields": {
+    "location": {
+      "label": "Location",
+      "description": "US ZIP code or city, e.g. 80302 or Boulder, CO. Outside the US, add a country code: 10115, DE or Paris, FR. Weather data by Open-Meteo.com (https://open-meteo.com/).",
+      "type": "string",
+      "default": "",
+      "max_length": 80
+    },
+    "units": {
+      "label": "Units",
+      "type": "enum",
+      "default": "fahrenheit",
+      "options": [
+        { "value": "fahrenheit", "label": "°F" },
+        { "value": "celsius", "label": "°C" }
+      ]
+    },
+    "background": {
+      "label": "Background",
+      "type": "enum",
+      "default": "city",
+      "options": [
+        { "value": "city", "label": "City" },
+        { "value": "suburb", "label": "Suburb" },
+        { "value": "plains", "label": "Plains" },
+        { "value": "mountains", "label": "Mountains" },
+        { "value": "lake", "label": "Lake" },
+        { "value": "beach", "label": "Beach" }
+      ]
+    }
+  }
+}

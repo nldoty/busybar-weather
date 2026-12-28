@@ -1,0 +1,40 @@
+# For the Apps Catalog: goes to applications/io.github.nldoty.weather_scenes/manifest.yml in a fork of
+# https://github.com/busy-app/busy-apps-catalog, with commit_sha set to the pushed commit.
+sourcecode:
+  type: git
+  location:
+    origin: https://github.com/nldoty/busybar-weather.git
+    commit_sha: "0000000000000000000000000000000000000000" # v1.0.0
+
+category: info-feeds
+
+short_description: Local temperature beside an animated landscape that matches your weather, season and time of day
+
+description: |
+  The current temperature, beside an animated landscape that changes with the weather where you are.
+
+  - Six backgrounds: city, suburb, plains, mountains, lake and beach
+  - Twelve kinds of weather, from clear skies to fog, thunderstorms and blizzards
+  - Day and night, switched at your local sunrise and sunset
+  - Four seasons, by date and hemisphere
+  - Fahrenheit or Celsius
+
+  Set your location in the web interface at http://10.0.4.20, under Apps: a ZIP code, or a city such as Boulder, CO. Outside the US, add a country code: 10115, DE.
+
+  [Weather data by Open-Meteo.com](https://open-meteo.com/) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). Your location is sent to Open-Meteo, and postal codes it does not know to Zippopotam.us: see the [privacy policy](https://github.com/nldoty/busybar-weather/blob/main/PRIVACY.md).
+
+controls:
+  start: Refresh the weather
+  ok: Refresh the weather
+  back: Quit
+
+changelog: |
+  First release.
+
+screenshots:
+  - screenshots/front-1.png
+  - screenshots/front-2.png
+  - screenshots/front-3.png
+  - screenshots/front-4.png
+  - screenshots/front-5.png
+  - screenshots/front-6.png
