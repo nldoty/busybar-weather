@@ -3,7 +3,7 @@ import { H, Layer, TAU, W, clamp, hex, mix, rand, scale } from "./canvas.mjs";
 import { SCENES } from "./scenes.mjs";
 
 export const FPS = 15;
-export const FRAMES = 105; // 7 seconds
+export const FRAMES = 75; // 5 seconds
 
 /** Colours are rounded to this step: invisible on the LEDs, and the files come out much smaller. */
 const STEP = 6;
@@ -12,7 +12,7 @@ const c = hex;
 
 /**
  * sky: [top, horizon] by day and by night. light: how the landscape is tinted by day.
- * clouds: 0..1 cover. rain / snow / sleet / hard: particle counts.
+ * puffs / deck: fair-weather and overcast cloud. rain / ice / snow: particle counts. frost: how white the ground gets.
  */
 export const CONDITIONS = {
   clear: { day: [c("#1E78E0"), c("#8FD0FF")], night: [c("#03061C"), c("#101C48")], light: [1, 1, 1], sun: 1 },
@@ -20,13 +20,13 @@ export const CONDITIONS = {
   cloudy: { day: [c("#76869A"), c("#A9B6C4")], night: [c("#10141F"), c("#1E2433")], light: [0.72, 0.75, 0.8], deck: 1 },
   windy: { day: [c("#4A86BE"), c("#B4D2E4")], night: [c("#070C1E"), c("#18233E")], light: [0.9, 0.9, 0.9], sun: 0.7, puffs: 1, wind: 1 },
   fog: { day: [c("#98A2AA"), c("#B4BCC2")], night: [c("#181C24"), c("#2A303A")], light: [0.66, 0.68, 0.7], fog: 1 },
-  drizzle: { day: [c("#64748A"), c("#94A4B4")], night: [c("#0E121C"), c("#1A2230")], light: [0.66, 0.7, 0.76], deck: 0.9, rain: 14, storm: 0.1 },
-  rain: { day: [c("#46566C"), c("#74879C")], night: [c("#0A0E18"), c("#161E2C")], light: [0.55, 0.6, 0.68], deck: 0.8, rain: 34, storm: 0.35, wind: 0.2 },
-  downpour: { day: [c("#334052"), c("#586A7E")], night: [c("#070A12"), c("#101722")], light: [0.44, 0.49, 0.57], deck: 0.65, rain: 64, storm: 0.8, wind: 0.5 },
-  thunder: { day: [c("#262A42"), c("#4C4E6C")], night: [c("#06060F"), c("#141428")], light: [0.4, 0.42, 0.54], deck: 0.5, rain: 40, storm: 0.9, wind: 0.5, bolts: 1 },
-  sleet: { day: [c("#5E7084"), c("#93A8B8")], night: [c("#0C121C"), c("#1A2634")], light: [0.6, 0.68, 0.76], deck: 0.85, rain: 10, ice: 20, frost: 0.45, storm: 0.3, wind: 0.3 },
-  snow: { day: [c("#8494A8"), c("#B6C4D2")], night: [c("#121828"), c("#26304A")], light: [0.8, 0.84, 0.92], deck: 1, snow: 24, frost: 1 },
-  blizzard: { day: [c("#8E9AA8"), c("#B8C2CC")], night: [c("#181E2A"), c("#2C3444")], light: [0.72, 0.76, 0.84], deck: 1, snow: 60, frost: 1, wind: 1, storm: 0.6, haze: 0.3 },
+  drizzle: { day: [c("#64748A"), c("#94A4B4")], night: [c("#0E121C"), c("#1A2230")], light: [0.66, 0.7, 0.76], deck: 0.9, rain: 19, storm: 0.1 },
+  rain: { day: [c("#46566C"), c("#74879C")], night: [c("#0A0E18"), c("#161E2C")], light: [0.55, 0.6, 0.68], deck: 0.8, rain: 45, storm: 0.35, wind: 0.2 },
+  downpour: { day: [c("#334052"), c("#586A7E")], night: [c("#070A12"), c("#101722")], light: [0.44, 0.49, 0.57], deck: 0.65, rain: 85, storm: 0.8, wind: 0.5 },
+  thunder: { day: [c("#262A42"), c("#4C4E6C")], night: [c("#06060F"), c("#141428")], light: [0.4, 0.42, 0.54], deck: 0.5, rain: 53, storm: 0.9, wind: 0.5, bolts: 1 },
+  sleet: { day: [c("#5E7084"), c("#93A8B8")], night: [c("#0C121C"), c("#1A2634")], light: [0.6, 0.68, 0.76], deck: 0.85, rain: 13, ice: 27, frost: 0.45, storm: 0.3, wind: 0.3 },
+  snow: { day: [c("#8494A8"), c("#B6C4D2")], night: [c("#121828"), c("#26304A")], light: [0.8, 0.84, 0.92], deck: 1, snow: 32, frost: 1 },
+  blizzard: { day: [c("#8E9AA8"), c("#B8C2CC")], night: [c("#181E2A"), c("#2C3444")], light: [0.72, 0.76, 0.84], deck: 1, snow: 80, frost: 1, wind: 1, storm: 0.6, haze: 0.3 },
 };
 
 const NIGHT_LIGHT = [0.34, 0.4, 0.62];
@@ -66,9 +66,9 @@ function drawSun(buf, [cx, cy], t, strength) {
   for (let y = 0; y < H; y++) {
     for (let x = 0; x < W; x++) {
       const d = Math.hypot(x - cx, y - cy);
-      const breathe = 1 + 0.12 * Math.sin(TAU * t * 3);
+      const breathe = 1 + 0.12 * Math.sin(TAU * t * 2);
       set(buf, x, y, c("#FFE9A0"), strength * clamp(1 - d / (8 * breathe)) ** 2 * 0.75);
-      const ray = Math.cos(8 * Math.atan2(y - cy, x - cx) + TAU * t * 2);
+      const ray = Math.cos(8 * Math.atan2(y - cy, x - cx) + TAU * t);
       if (d > 3 && d < 6) set(buf, x, y, c("#FFF0B0"), strength * clamp(ray) * 0.4 * (1 - (d - 3) / 3));
       set(buf, x, y, c("#FFD21E"), strength * clamp(3.1 - d));
       set(buf, x, y, c("#FFF6B8"), strength * clamp(1.9 - d) * 0.7);
@@ -88,8 +88,8 @@ function drawMoon(buf, [cx, cy], strength) {
 }
 
 function drawStars(buf, t, amount) {
-  for (let i = 0; i < 26; i++) {
-    const twinkle = 0.55 + 0.45 * Math.sin(TAU * (t * (2 + Math.floor(rand(i, 4) * 4)) + rand(i, 3)));
+  for (let i = 0; i < 34; i++) {
+    const twinkle = 0.55 + 0.45 * Math.sin(TAU * (t * (1 + Math.floor(rand(i, 4) * 3)) + rand(i, 3)));
     set(buf, Math.floor(rand(i, 1) * W), Math.floor(rand(i, 2) * 11), c("#E6EEFF"), amount * twinkle * (0.35 + rand(i, 5) * 0.65));
   }
 }
@@ -97,8 +97,8 @@ function drawStars(buf, t, amount) {
 /** Fair-weather clouds in two layers. Each layer repeats, and moves on by a whole repeat per loop. */
 function drawPuffs(buf, t, night, wind) {
   const layers = [
-    { period: 27, laps: wind ? 3 : 1, y: 2, size: 0.75, a: 0.75, seed: 2 },
-    { period: 54, laps: wind ? 2 : 1, y: 4.4, size: 1.15, a: 0.95, seed: 1 },
+    { period: 24, laps: wind ? 3 : 1, y: 2, size: 0.7, a: 0.75, seed: 2 },
+    { period: 36, laps: wind ? 2 : 1, y: 4.4, size: 1.05, a: 0.95, seed: 1 },
   ];
   const [bright, shade] = night ? [c("#4A5678"), c("#28304C")] : [c("#FFFFFF"), c("#BCD0E4")];
   for (const { period, laps, y: cy, size, a, seed } of layers) {
@@ -120,7 +120,7 @@ function drawPuffs(buf, t, night, wind) {
 
 /** Overcast: a rolling ceiling with ragged undersides. */
 function drawDeck(buf, t, level, night, wind) {
-  const period = 54;
+  const period = 36;
   const drift = t * period * (wind > 0.4 ? 2 : 1);
   const [bright, dark] = night ? [c("#39435A"), c("#161B28")] : [c("#D4DCE4"), c("#66748A")];
   for (let y = 0; y < 8; y++) {
@@ -136,7 +136,7 @@ function drawFog(buf, t, night, amount) {
   const color = night ? c("#3C4452") : c("#C6CED4");
   for (let y = 0; y < H; y++) {
     for (let x = 0; x < W; x++) {
-      const n = noise(x - t * 54, y, 54, 61) * 0.55 + noise(x + t * 54, y + 9, 54, 73) * 0.45;
+      const n = noise(x - t * 36, y, 36, 61) * 0.55 + noise(x + t * 36, y + 9, 36, 73) * 0.45;
       set(buf, x, y, color, amount * clamp(0.18 + n * 0.85 + (y > 9 ? 0.06 : 0), 0, 0.86));
     }
   }
@@ -153,19 +153,19 @@ function drawRain(buf, t, count, night, wind) {
   const color = night ? c("#7FA6DC") : c("#CFE6FF");
   const slant = -0.15 - wind * 0.5;
   for (let i = 0; i < count; i++) {
-    const p = fall(i, 100, t, 12 + (i % 4), H + 6);
+    const p = fall(i, 100, t, 9 + (i % 3), H + 6);
     const x = p.x * (W + 12) - p.y * slant - 6;
     const a = (0.35 + p.depth * 0.5) * (night ? 0.8 : 1);
-    const length = count < 12 ? 2 : 3;
+    const length = count < 20 ? 2 : 3;
     for (let k = 0; k < length; k++) set(buf, Math.round(x + k * slant), Math.round(p.y - k), color, a * (1 - k * 0.28));
     // Splash where it lands.
-    if (p.y > H - 2.2 && count > 20) set(buf, Math.round(x) + (i % 2 ? 1 : -1), H - 2, color, 0.35);
+    if (p.y > H - 2.2 && count > 25) set(buf, Math.round(x) + (i % 2 ? 1 : -1), H - 2, color, 0.35);
   }
 }
 
 function drawIce(buf, t, count, night) {
   for (let i = 0; i < count; i++) {
-    const p = fall(i, 200, t, 8 + (i % 3), H + 6);
+    const p = fall(i, 200, t, 6 + (i % 2), H + 6);
     // Pellets hop once when they hit the ground.
     const bounced = p.y > 13.5 ? 13.5 - (p.y - 13.5) * 0.8 : p.y;
     const color = night ? c("#A8C8E8") : c("#FFFFFF");
@@ -176,8 +176,8 @@ function drawIce(buf, t, count, night) {
 function drawSnow(buf, t, count, night, wind) {
   const color = night ? c("#D4DEF4") : c("#FFFFFF");
   for (let i = 0; i < count; i++) {
-    const p = fall(i, 300, t, wind > 0.5 ? 4 + (i % 4) : 1 + (i % 3), H + 5);
-    const drift = Math.sin(TAU * (t * 2 + rand(i, 9))) * 1.3;
+    const p = fall(i, 300, t, wind > 0.5 ? 3 + (i % 3) : 1 + (i % 2), H + 5);
+    const drift = Math.sin(TAU * (t + rand(i, 9))) * 1.3;
     const x = p.x * (W + 30 * wind) - 28 * wind + p.y * wind * 1.9 + drift * (1 - wind * 0.7);
     soft(buf, x, p.y, color, 0.5 + p.depth * 0.5);
     if (wind > 0.5) soft(buf, x - 1.4, p.y - 0.7, color, 0.35);
@@ -188,7 +188,7 @@ function drawSnow(buf, t, count, night, wind) {
 function drawGusts(buf, t, night) {
   const air = night ? c("#8090B4") : c("#FFFFFF");
   for (let i = 0; i < 5; i++) {
-    const head = ((t * (4 + (i % 3)) + rand(i, 401)) % 1) * (W + 34) - 4;
+    const head = ((t * (3 + (i % 2)) + rand(i, 401)) % 1) * (W + 34) - 4;
     const y = 1 + Math.floor(rand(i, 402) * 11);
     for (let k = 0; k < 11; k++) {
       set(buf, Math.round(head - k), Math.round(y + Math.sin((head - k) * 0.2 + i) * 0.7), air, 0.4 * (1 - k / 11));
@@ -196,7 +196,7 @@ function drawGusts(buf, t, night) {
   }
   const leaves = [c("#E8802A"), c("#D8B030"), c("#7DB040")];
   for (let i = 0; i < 6; i++) {
-    const p = (t * (3 + (i % 3)) + rand(i, 411)) % 1;
+    const p = (t * (2 + (i % 2)) + rand(i, 411)) % 1;
     const y = 4 + rand(i, 412) * 9 + Math.sin(TAU * (p * 2 + rand(i, 413))) * 1.8;
     set(buf, Math.round(p * (W + 6) - 3), Math.round(y), scale(leaves[i % 3], night ? 0.45 : 1), 0.95);
   }

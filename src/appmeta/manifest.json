@@ -4,6 +4,6 @@
   "name": "Weather Scenes",
   "version": "1.0.0",
   "api_version": "27.12.0",
-  "description": "Temperature beside an animated landscape that matches your local weather",
+  "description": "Temperature over an animated landscape that matches your local weather",
   "author": "Nick Doty"
 }

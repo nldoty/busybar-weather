@@ -1,13 +1,13 @@
 # Weather Scenes
 
-Application for displaying temperature and weather status on a [busy.bar](https://busy.app): the current temperature beside an animated landscape that matches the weather, season and time of day where you are.
+Application for displaying temperature and weather status on a [busy.bar](https://busy.app): the current temperature over an animated landscape that matches the weather, season and time of day where you are.
 
 ![City, partly cloudy](screenshots/front-1.png)
 ![Beach, clear](screenshots/front-2.png)
 ![Suburb, snow at night](screenshots/front-3.png)
 ![Mountains in autumn](screenshots/front-4.png)
 ![Lake, thunderstorm](screenshots/front-5.png)
-![Plains, clear night](screenshots/front-6.png)
+![Plains, clear](screenshots/front-6.png)
 
 ## Features
 

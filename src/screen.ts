@@ -1,59 +1,57 @@
 // Draws the app's state. Elements are replaced by id, so only what changed is sent.
-import type { DisplayElement, DisplayDrawParams } from "@busy-app/busy-lib";
+import type { DisplayDrawParams } from "@busy-app/busy-lib";
 import { device } from "@shared/device";
 import { errorText } from "@shared/errors";
 import manifest from "./appmeta/manifest.json";
-import { PANEL_WIDTH } from "./panel.ts";
+import { WIDTH, type Bitmaps } from "./temperature.ts";
 
-export type View = {
-  /** XPM2 of the temperature panel. */
-  panel: string;
-  /** The scenery to play, or two short lines of text in its place. */
-  scenery: { animation: string } | { message: [string, string] };
-};
+/** Scenery with the temperature over it, or two short lines of text. */
+export type View = { animation: string; temperature: Bitmaps } | { message: [string, string] };
 
-type Elements = DisplayDrawParams["elements"];
+type Element = DisplayDrawParams["elements"][number];
 
 const APP = manifest.id;
-const TEXT_X = PANEL_WIDTH + 2;
+const SCREEN_WIDTH = 72;
 
-function sceneryElements({ scenery }: View): Elements {
-  if ("animation" in scenery) {
-    return [{ id: "scenery", type: "animation", path: scenery.animation, x: PANEL_WIDTH, y: 0, loop: true }];
+function elementsOf(view: View): Element[] {
+  if ("animation" in view) {
+    const x = SCREEN_WIDTH - WIDTH;
+    return [
+      { id: "scenery", type: "animation", path: view.animation, x: 0, y: 0, z_index: 0, loop: true },
+      { id: "outline", type: "xpmbitmap", data: view.temperature.outline, x, y: 0, z_index: 1, opacity: 75 },
+      { id: "digits", type: "xpmbitmap", data: view.temperature.digits, x, y: 0, z_index: 2 },
+    ];
   }
-  return scenery.message.map((text, i) => ({
+  return view.message.map((text, i) => ({
     id: `message-${i}`,
     type: "text" as const,
     text,
     font: "small" as const,
     color: i === 0 ? "#FFFFFFFF" : "#FFFFFF90",
-    x: TEXT_X,
+    align: "top_mid" as const,
+    x: SCREEN_WIDTH / 2,
     y: 1 + i * 7,
   }));
 }
 
-const idsOf = (view: View) => sceneryElements(view).map((element) => (element as DisplayElement).id);
-
 let wanted: View | undefined;
-let shown: View | undefined;
 let sending = false;
+/** What is on the screen: element id to the element as sent. */
+let shown = new Map<string, string>();
 
 async function send(view: View): Promise<void> {
-  const changedScenery = JSON.stringify(view.scenery) !== JSON.stringify(shown?.scenery);
-  const elements: Elements = [];
+  const elements = elementsOf(view);
+  const next = new Map(elements.map((element) => [element.id, JSON.stringify(element)]));
 
-  if (shown && changedScenery) {
-    const next = idsOf(view);
-    const gone = idsOf(shown).filter((id) => !next.includes(id));
-    if (gone.length > 0) await device.DisplayClear({ application_name: APP, element_ids: gone });
-  }
-  if (changedScenery) elements.push(...sceneryElements(view));
-  if (view.panel !== shown?.panel) elements.push({ id: "panel", type: "xpmbitmap", data: view.panel, x: 0, y: 0 });
+  const gone = [...shown.keys()].filter((id) => !next.has(id));
+  if (gone.length > 0) await device.DisplayClear({ application_name: APP, element_ids: gone });
 
-  if (elements.length > 0) await device.DisplayDraw({ application_name: APP, priority: 50, elements });
+  const changed = elements.filter((element) => shown.get(element.id) !== next.get(element.id));
+  if (changed.length > 0) await device.DisplayDraw({ application_name: APP, priority: 50, elements: changed });
+  shown = next;
 }
 
-/** Shows the latest view, one request at a time. A failed draw is sent again with the next call. */
+/** Shows the latest view, one request at a time. After a failure the next call sends everything again. */
 export async function show(view: View): Promise<void> {
   wanted = view;
   if (sending) return;
@@ -63,10 +61,9 @@ export async function show(view: View): Promise<void> {
       const next = wanted;
       wanted = undefined;
       await send(next);
-      shown = next;
     }
   } catch (err) {
-    shown = undefined;
+    shown = new Map();
     console.error(`${APP}: draw failed: ${errorText(err)}`);
   } finally {
     sending = false;

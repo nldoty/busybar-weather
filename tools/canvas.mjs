@@ -1,5 +1,5 @@
 // Shared drawing primitives. Colours are [r, g, b] in 0..255, coordinates are pixels.
-export const W = 54;
+export const W = 72;
 export const H = 16;
 export const TAU = Math.PI * 2;
 

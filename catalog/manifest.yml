@@ -8,10 +8,10 @@ sourcecode:
 
 category: info-feeds
 
-short_description: Local temperature beside an animated landscape that matches your weather, season and time of day
+short_description: Local temperature over an animated landscape that matches your weather, season and time of day
 
 description: |
-  The current temperature, beside an animated landscape that changes with the weather where you are.
+  The current temperature, over an animated landscape that changes with the weather where you are.
 
   - Six backgrounds: city, suburb, plains, mountains, lake and beach
   - Twelve kinds of weather, from clear skies to fog, thunderstorms and blizzards

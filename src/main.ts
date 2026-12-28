@@ -1,10 +1,10 @@
 import { errorText } from "@shared/errors";
 import manifest from "./appmeta/manifest.json";
 import { findPlace, UnknownPlaceError, type Place } from "./location.ts";
-import { panelBitmap } from "./panel.ts";
 import { animationName, seasonAt } from "./scenery.ts";
 import { show, type View } from "./screen.ts";
 import { loadSettings, type Settings } from "./settings.ts";
+import { temperatureBitmaps } from "./temperature.ts";
 import { fetchWeather, isDaytime, type Weather } from "./weather.ts";
 
 const MINUTE = 60 * 1000;
@@ -33,15 +33,15 @@ let stopped = false;
 function view(): View {
   const now = Date.now();
   if (!settings || !place || !weather || now - fetchedAt > STALE) {
-    return { panel: panelBitmap(undefined), scenery: { message: problem ?? ["Weather", "Loading..."] } };
+    return { message: problem ?? ["Weather", "Loading..."] };
   }
 
   const { temperature, condition } = weather;
   const season = seasonAt(place.lat, new Date(now));
   const name = animationName(settings.background, condition, season, isDaytime(weather, now / 1000));
   return {
-    panel: panelBitmap({ temperature, units: settings.units }),
-    scenery: { animation: `animations/${name}.anim` },
+    animation: `animations/${name}.anim`,
+    temperature: temperatureBitmaps({ temperature, units: settings.units }),
   };
 }
 
@@ -76,7 +76,7 @@ async function refresh(): Promise<void> {
   } catch (err) {
     console.error(`${manifest.id}: ${errorText(err)}`);
     if (err instanceof UnknownPlaceError) {
-      problem = ["Not found:", settings.location.replace(/[^\x20-\x7E]/g, "?").slice(0, 12)];
+      problem = ["Not found:", settings.location.replace(/[^\x20-\x7E]/g, "?").slice(0, 16)];
       nextFetch = Infinity;
     } else {
       problem = ["No weather", "Check Wi-Fi"];

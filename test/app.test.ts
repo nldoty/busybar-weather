@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 import { chooseMatch, parseLocation } from "../src/location.ts";
-import { PANEL_WIDTH, panelBitmap, panelRows } from "../src/panel.ts";
 import { animationName, seasonAt, SEASONS } from "../src/scenery.ts";
+import { HEIGHT, temperatureBitmaps, temperatureRows, WIDTH } from "../src/temperature.ts";
 import { conditionFor, isDaytime, type Condition } from "../src/weather.ts";
 import { CONDITIONS } from "../tools/weather.mjs";
 import { SCENES } from "../tools/scenes.mjs";
@@ -54,19 +54,18 @@ test("seasons follow the hemisphere, and the tropics have none", () => {
   assert.deepEqual(at(21.3), Array(5).fill("summer"));
 });
 
-test("every plausible temperature fits the panel uncut, with its unit", () => {
-  const letters = { fahrenheit: "ooo o.. oo. o.. o..", celsius: ".oo o.. o.. o.. .oo" };
+test("every plausible temperature fits uncut, with its unit and a full outline", () => {
   for (const units of ["fahrenheit", "celsius"] as const) {
     for (let temperature = -99; temperature <= 135; temperature++) {
-      const rows = panelRows({ temperature, units });
-      assert.equal(rows.length, 16);
-      assert.ok(rows.every((row) => row.length === PANEL_WIDTH && row.endsWith(".")));
-      // The unit is last, so it is what would be cut off.
-      const left = Math.min(...rows.map((row) => row.indexOf("o")).filter((x) => x >= 0));
-      assert.equal(rows.slice(8, 13).map((row) => row.slice(left, left + 3)).join(" "), letters[units], `${temperature}`);
+      const rows = temperatureRows({ temperature, units });
+      assert.equal(rows.length, HEIGHT);
+      assert.ok(rows.every((row) => row.length === WIDTH), `${temperature}`);
+      const edge = [rows[0], rows[HEIGHT - 1], rows.map((r) => r[0]).join(""), rows.map((r) => r[WIDTH - 1]).join("")];
+      assert.ok(edge.every((line) => !/[#o]/.test(line)), `${temperature} touches the edge`);
+      assert.equal(rows.join("").split("o").length - 1, units === "fahrenheit" ? 8 : 7, `${temperature}`);
     }
   }
-  assert.match(panelBitmap({ temperature: 72, units: "fahrenheit" }), /^! XPM2\n18 16 3 1\n/);
+  assert.match(temperatureBitmaps({ temperature: 72, units: "fahrenheit" }).digits, /^! XPM2\n19 12 4 1\n/);
 });
 
 test("every animation the app can ask for is there, and nothing else", () => {
